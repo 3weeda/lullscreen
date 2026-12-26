@@ -1,0 +1,12 @@
+.DS_Store
+node_modules
+dist
+dist-extension
+
+# Blender files: rebuilt by blender/rainy_night.py
+*.blend
+*.blend1
+saver/build
+
+# Pictures of other people's sites, only for our own planning
+references

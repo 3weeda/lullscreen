@@ -1,0 +1,30 @@
+{
+  "name": "cozy-scene",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@10.13.1",
+  "scripts": {
+    "dev": "vite --port 5194 --strictPort",
+    "build": "tsc && vite build",
+    "build:extension": "tsc && vite build --mode extension",
+    "preview": "vite preview --port 5195",
+    "typecheck": "tsc",
+    "format": "prettier --write src index.html vite.config.ts extension/manifest.json",
+    "format:check": "prettier --check src index.html vite.config.ts extension/manifest.json"
+  },
+  "prettier": {
+    "semi": false,
+    "singleQuote": true,
+    "printWidth": 100
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}
