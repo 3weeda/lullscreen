@@ -1,0 +1,110 @@
+[
+  {
+    "id": "rooftop",
+    "name": "Rooftop",
+    "when": "night",
+    "about": "A programmer at four screens on a roof at night, with a fan, a neon cup and a cat on the wall."
+  },
+  {
+    "id": "rainy-street",
+    "name": "Rainy street",
+    "when": "night",
+    "about": "Code by lamplight above a wet street of small shops, with a cat asleep on the sill."
+  },
+  {
+    "id": "balcony",
+    "name": "Balcony",
+    "when": "night",
+    "about": "A girl types on a balcony under paper lanterns, with candles, two cats and a city out of focus."
+  },
+  {
+    "id": "late-cafe",
+    "name": "Late café",
+    "when": "night",
+    "about": "A man works on a red sofa in a café that is nearly empty, in the rain."
+  },
+  {
+    "id": "foggy-park",
+    "name": "Foggy park",
+    "when": "night",
+    "about": "A boy reads on a bench by a pond. Fog goes by, and fireflies light up over the grass."
+  },
+  {
+    "id": "tech-corner",
+    "name": "Tech corner",
+    "when": "night",
+    "about": "A desk among servers and old computers, with the moon in a round window."
+  },
+  {
+    "id": "night-shift",
+    "name": "Night shift",
+    "when": "night",
+    "about": "Somebody in a hoodie writes code late at night, with rain on the window and a black cat on the desk."
+  },
+  {
+    "id": "rain-study",
+    "name": "Rain study",
+    "when": "night",
+    "about": "A girl writes at her desk with a cat asleep beside her, and rain falls over the town."
+  },
+  {
+    "id": "late-desk",
+    "name": "Late desk",
+    "when": "night",
+    "about": "A man works under the full moon. Windows in the town go dark and light up again."
+  },
+  {
+    "id": "window-seat",
+    "name": "Window seat",
+    "when": "night",
+    "about": "A woman in a night train looks at the dark country that passes by."
+  },
+  {
+    "id": "snow-cabin",
+    "name": "Snow cabin",
+    "when": "night",
+    "about": "A man writes a letter by a lantern while snow falls outside."
+  },
+  {
+    "id": "records",
+    "name": "Records",
+    "when": "sunset",
+    "about": "A girl listens to a record among her plants, in the last light of the day."
+  },
+  {
+    "id": "sea-terrace",
+    "name": "Sea terrace",
+    "when": "sunset",
+    "about": "A woman with a cup by the sea at sunset, with bulbs on a string and wind in her hair."
+  },
+  {
+    "id": "breakfast",
+    "name": "Breakfast",
+    "when": "morning",
+    "about": "Something fries in the pan, and the garden moves outside."
+  },
+  {
+    "id": "morning-kitchen",
+    "name": "Morning kitchen",
+    "when": "morning",
+    "about": "Coffee in the sun, with a cat in the window and the shade of a tree on the tiles."
+  },
+  {
+    "id": "country-train",
+    "name": "Country train",
+    "when": "morning",
+    "about": "A man reads while hills and fields pass by."
+  },
+  {
+    "id": "rainy-night",
+    "name": "Rainy night",
+    "when": "night",
+    "about": "A digital clock and a hot cup by a window, with rain on the glass and the city behind it."
+  },
+  {
+    "id": "night-train",
+    "name": "Night train",
+    "when": "night",
+    "about": "A table by the window of a sleeper car. The time is on a departure board whose cards flip, and station lamps pass and light the table."
+  }
+]

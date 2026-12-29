@@ -20,6 +20,8 @@ export const setUpPicker = (show: () => void) => {
   const pick = (id: string) => {
     if (id === options.scene.id) return
     keepScene(id)
+    // each scene has its own address on the site, to share or to save
+    if (import.meta.env.MODE !== 'extension') history.replaceState(null, '', `/${id}/`)
     mark()
     show()
   }

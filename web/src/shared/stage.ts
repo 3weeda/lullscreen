@@ -30,7 +30,7 @@ export const setUpStage = (sound: Sound) => {
 
   const fit = () => {
     if (!shown) return
-    const [w, h] = [innerWidth, innerHeight]
+    const [w, h] = [canvas.clientWidth, canvas.clientHeight]
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(MOST_PIXELS / (w * h))))
     renderer.setSize(w, h, false)
     const aspect = w / h
@@ -39,6 +39,9 @@ export const setUpStage = (sound: Sound) => {
     camera.updateProjectionMatrix()
   }
   addEventListener('resize', fit)
+  // on the home page the scene can be scrolled away, and then it rests
+  let seen = true
+  new IntersectionObserver((all) => (seen = all.at(-1)!.isIntersecting)).observe(canvas)
 
   const pointer = new THREE.Vector2()
   const lean = new THREE.Vector2()
@@ -77,7 +80,7 @@ export const setUpStage = (sound: Sound) => {
   const frame = (at: number) => {
     requestAnimationFrame(frame)
     // 60 pictures a second are plenty, also on faster displays
-    if (!shown || at - last < 1000 / 60 - 3) return
+    if (!shown || !seen || at - last < 1000 / 60 - 3) return
     const dt = Math.min((at - last) / 1000, 0.1)
     last = at
     time.value += dt

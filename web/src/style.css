@@ -142,7 +142,7 @@ body {
   cursor: none;
 }
 
-.bar button {
+.bar :is(button, a) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -159,7 +159,7 @@ body {
   cursor: pointer;
 }
 
-.bar button:hover {
+.bar :is(button, a):hover {
   background: rgb(255 214 170 / 0.1);
 }
 

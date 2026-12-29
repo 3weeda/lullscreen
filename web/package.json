@@ -10,8 +10,8 @@
     "build:extension": "tsc && vite build --mode extension",
     "preview": "vite preview --port 5195",
     "typecheck": "tsc",
-    "format": "prettier --write src index.html vite.config.ts extension/manifest.json",
-    "format:check": "prettier --check src index.html vite.config.ts extension/manifest.json"
+    "format": "prettier --write src *.html privacy site/*.html vite.config.ts extension/manifest.json",
+    "format:check": "prettier --check src *.html privacy site/*.html vite.config.ts extension/manifest.json"
   },
   "prettier": {
     "semi": false,

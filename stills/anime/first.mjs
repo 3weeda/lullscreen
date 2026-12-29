@@ -1,4 +1,5 @@
-// node first.mjs [names...]: makes first.webp, which shows while a scene loads, and small.webp for the menu.
+// node first.mjs [names...]: makes first.webp, which shows while a scene loads, small.webp for the menu,
+// and the site's two: one for the home page and one for links that people share.
 // It takes them from the site itself, so `pnpm dev` must run in web/. It needs Google Chrome.
 import { spawn } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -18,14 +19,18 @@ let id = 0
 const open = {}
 ws.onmessage = (e) => { const m = JSON.parse(e.data); open[m.id]?.(m.result) }
 const send = (method, params = {}) => new Promise((r) => { open[++id] = r; ws.send(JSON.stringify({ id, method, params })) })
-const take = async (name, how, [width, height], quality) => {
+const take = async (name, how, [width, height], quality, format = 'webp') => {
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
-  await send('Page.navigate', { url: `http://localhost:5194/?scene=${name}&film&${how}` })
+  await send('Page.navigate', { url: `http://localhost:5194/${name}/?film&${how}` })
   for (let i = 0; i < 80; i++) { await wait(150); if ((await send('Runtime.evaluate', { expression: `document.body.classList.contains('ready')` })).result?.value) break; if (i === 79) throw new Error(`${name} did not load`) }
   await wait(1900) // until the first picture itself is gone
-  return Buffer.from((await send('Page.captureScreenshot', { format: 'webp', quality })).data, 'base64')
+  return Buffer.from((await send('Page.captureScreenshot', { format, quality })).data, 'base64')
 }
 for (const name of process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(recipes)) {
+  const home = join(out, '../../src/home')
+  writeFileSync(join(home, 'pictures', `${name}.webp`), await take(name, 'hold=17&clock=on', [1120, 630], 80))
+  writeFileSync(join(home, 'share', `${name}.jpg`), await take(name, 'hold=17&clock=on', [1200, 630], 82, 'jpeg'))
+  if (!recipes[name]) continue // the scenes from Blender have a first picture of their own
   const first = await take(name, 'poster&clock=off', [1920, 1080], 80)
   writeFileSync(join(out, name, 'first.webp'), first)
   writeFileSync(join(out, name, 'small.webp'), await take(name, 'hold&clock=on', [480, 270], 82))

@@ -8,6 +8,7 @@ import { viewHeight, viewMiddle } from './view'
 const TALL = 1.5 // the picture's height, in heights of the 16:9 frame
 const box = document.getElementById('first') as HTMLDivElement
 const svg = box.querySelector('svg')!
+const canvas = document.getElementById('scene')!
 
 const minus = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
@@ -47,14 +48,15 @@ export const showFirst = async (scene: Scene) => {
       }),
     )
   const fit = () => {
-    const aspect = innerWidth / innerHeight
+    const { clientWidth, clientHeight } = canvas
+    const aspect = clientWidth / clientHeight
     const tall = viewHeight(scene.frame, aspect)
     // a phone held upright sees more than the picture shows, so it waits for the scene instead
     box.hidden = tall > H
-    const height = (H / tall) * innerHeight
+    const height = (H / tall) * clientHeight
     box.style.height = `${height}px`
     box.style.width = `${(height * W) / H}px`
-    const aside = (viewMiddle(scene.frame, aspect, tall) / tall) * (innerHeight / 2)
+    const aside = (viewMiddle(scene.frame, aspect, tall) / tall) * (clientHeight / 2)
     box.style.marginLeft = `${-aside}px`
   }
 

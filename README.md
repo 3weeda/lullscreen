@@ -51,7 +51,7 @@ You need Node and pnpm.
 cd web && pnpm install && pnpm dev
 ```
 
-It opens on http://localhost:5194. `pnpm build` writes the static site to `web/dist`.
+It opens on http://localhost:5194. The home page lists the scenes, and each scene has its own address, such as `/rooftop/`. `pnpm build` writes the static site to `web/dist`.
 
 | Key | What it does |
 | --- | --- |
@@ -64,7 +64,7 @@ It opens on http://localhost:5194. `pnpm build` writes the static site to `web/d
 | `V` | Filming mode |
 | `F` or a double click | Full screen |
 
-The controls hide after 3.5 seconds. The site remembers the last scene, and `?scene=rooftop` in the address opens one directly.
+The controls hide after 3.5 seconds.
 
 ## Name and notes
 
@@ -74,7 +74,7 @@ The first visit asks for a name, which can be skipped. A click on the greeting c
 
 The camera button (or `V`) removes every control and the pointer, and goes to full screen. `Esc`, `V` or a double tap leaves. Hide the clock with `C` before or during filming, so that cuts do not show the time jumping.
 
-For a browser source in OBS, use the address: `?scene=night-train` picks the scene, `?film` hides the controls, `?film&clock=off` hides the clock too.
+For a browser source in OBS, use the address of a scene: `/night-train/?film` hides the controls, `/night-train/?film&clock=off` hides the clock too. The home page writes this address for you.
 
 ## Chrome extension
 

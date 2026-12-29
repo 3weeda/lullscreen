@@ -1,14 +1,18 @@
 import { SCENES } from '../scenes'
 
 // What the viewer chose. The address can set it too, for a browser source in OBS:
-// ?scene=night-train picks the scene, ?film hides every control, ?clock=off takes the clock away.
+// /night-train/ or ?scene=night-train picks the scene, ?film hides every control, ?clock=off takes the clock away.
 
 const [CLOCK, SCENE] = ['lull-clock', 'lull-scene']
 const asked = new URLSearchParams(location.search)
 const find = (id: string | null) => SCENES.find((s) => s.id === id)
 
 export const options = {
-  scene: find(asked.get('scene')) ?? find(localStorage.getItem(SCENE)) ?? SCENES[0],
+  scene:
+    find(asked.get('scene')) ??
+    find(location.pathname.split('/').filter(Boolean).pop() ?? null) ??
+    find(localStorage.getItem(SCENE)) ??
+    SCENES[0],
   /** Filming: no controls, no pointer, and nothing follows the mouse. */
   film: asked.has('film'),
   /** Whether the clock is there. */
