@@ -1,5 +1,5 @@
 // Draws the letters of the date as single strokes with round ends, like the clock's segments.
-// `node letters.mjs` writes src/letters.json, which the site and the screen saver both read.
+// `node letters.mjs` writes src/shared/letters.json, which the site and the screen saver both read.
 import { writeFileSync } from 'node:fs'
 
 // Lines through these points, [x, y, how round the corner is]; y runs down from 0 to 1.
@@ -77,14 +77,7 @@ const letters = Object.fromEntries(
     { w: Math.max(...lines.flat().map((p) => p[0])), lines: lines.map(curves) },
   ]),
 )
-// Where each word stands on the clock's face: its middle and height, in metres from the middle.
-const rows = {
-  day: [0.083, 0.0165, 0.0078],
-  date: [0.083, -0.0003, 0.0142],
-  month: [0.083, -0.0172, 0.0078],
-  half: [-0.0195, -0.019, 0.0062],
-}
 writeFileSync(
-  new URL('src/letters.json', import.meta.url),
-  JSON.stringify({ thick: 0.155, gap: 0.34, rows, letters }),
+  new URL('src/shared/letters.json', import.meta.url),
+  JSON.stringify({ thick: 0.155, gap: 0.34, letters }),
 )

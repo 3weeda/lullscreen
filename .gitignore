@@ -10,3 +10,7 @@ saver/build
 
 # Pictures of other people's sites, only for our own planning
 references
+__pycache__/
+
+# The first 3D rooms, kept on this computer only
+old-3d

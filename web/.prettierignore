@@ -1,2 +1,2 @@
-src/scene.json
-src/depth.json
+# written by scripts
+src/**/*.json

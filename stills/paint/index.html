@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf8"><style>body{margin:0;background:#111}canvas{display:block;width:100vw}</style><canvas width="1920" height="1080"></canvas>
+<script type="module">
+import * as p from './paint.js'
+const name = new URLSearchParams(location.search).get('of')
+p.letters(await (await fetch('/web/src/shared/letters.json')).json())
+p.begin(document.querySelector('canvas'), 7); (await import(`./${name}.js`)).default(); document.title = 'done'
+</script>

@@ -1,0 +1,143 @@
+<!doctype html><meta charset="utf8"><title>Bake a drawing</title>
+<script type="module">
+// Turns one picture and its recipe into what the site draws a moving scene from: see docs/making.md. bake.mjs opens this page.
+import { recipes } from './recipes.js'
+const [W, H, BIG] = [1280, 720, 2]
+const make = (w = W, h = H) => Object.assign(document.createElement('canvas'), { width: w, height: h })
+const pen = (c) => c.getContext('2d', { willReadFrequently: true })
+const path = (c, p) => { c.beginPath(); p.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath() }
+const load = async (src) => { const i = new Image(); i.src = src; await i.decode(); return i }
+/** An ellipse as a shape. */
+const round = (x, y, a, b = a) => Array.from({ length: 28 }, (_, i) => [x + a * Math.cos(i * .2244), y + b * Math.sin(i * .2244)])
+
+/** One picture of three soft masks. A part is [blur, ...shapes]; a shape may be {o:[x,y,a,b]} for an ellipse. */
+const points = (s) => (s.o ? round(...s.o) : s)
+const mask = (parts = [], out = []) => {
+  const all = make(), a = pen(all); a.fillStyle = '#000'; a.fillRect(0, 0, W, H); a.globalCompositeOperation = 'lighter'
+  parts.forEach(([soft = 0, ...shapes] = [], i) => { const m = make(), c = pen(m); c.fillStyle = ['#f00', '#0f0', '#00f'][i]; c.filter = soft ? `blur(${soft}px)` : 'none'; for (const s of shapes) { path(c, points(s)); c.fill() } a.drawImage(m, 0, 0) })
+  a.globalCompositeOperation = 'source-over' // what lies before the glass
+  for (const [i, soft, ...shapes] of out) { const d = a.getImageData(0, 0, W, H), m = make(), c = pen(m); c.fillStyle = '#fff'; c.filter = soft ? `blur(${soft}px)` : 'none'; for (const s of shapes) { path(c, points(s)); c.fill() } const e = c.getImageData(0, 0, W, H).data; for (let k = 0; k < e.length; k += 4) d.data[k + i] *= 1 - e[k + 3] / 255; a.putImageData(d, 0, 0) }
+  return all }
+const inside = (shape, wider = 0) => { const m = make(), c = pen(m); c.fillStyle = c.strokeStyle = '#f00'; path(c, points(shape)); c.fill(); if (wider) { c.lineWidth = wider * 2; c.stroke() } const d = c.getImageData(0, 0, W, H).data, on = []; for (let i = 0; i < d.length; i += 4) if (d[i] > 99) on.push(i); return on }
+
+// ---------- repairs: each changes the points `d` ----------
+const tests = { pale: (d, i) => d[i] > 145 && d[i] > d[i + 2] - 4 && d[i + 1] > 105, any: () => true, bright: (d, i) => d[i] + d[i + 1] + d[i + 2] > 230, skin: (d, i) => d[i] > 205 && d[i + 1] > 165 && d[i] - d[i + 2] > 12, tan: (d, i) => d[i] > 190 && d[i + 1] > 130 && d[i] - d[i + 2] > 25 }
+const repairs = {
+  /** Fills a shape smoothly from what stands around it. */
+  heal(d, shape, { good = 'any', rounds = 500, wider = 0, grain = 7 } = {}) {
+    good = tests[good]; const cells = inside(shape, wider), set = new Set(cells), f = Float32Array.from(d), sum = [0, 0, 0]; let n = 0
+    for (const i of cells) for (const j of [i - 4, i + 4, i - W * 4, i + W * 4]) if (!set.has(j) && good(d, j)) { n++; for (let k = 0; k < 3; k++) sum[k] += d[j + k] }
+    for (const i of cells) for (let k = 0; k < 3; k++) f[i + k] = sum[k] / n
+    for (let r = 0; r < rounds; r++) for (const i of cells) for (let k = 0; k < 3; k++) { let v = 0, m = 0; for (const j of [i - 4, i + 4, i - W * 4, i + W * 4]) if (set.has(j) || good(d, j)) { v += f[j + k]; m++ } if (m) f[i + k] += 1.6 * (v / m - f[i + k]) }
+    for (const i of cells) { const g = (Math.random() - .5) * grain; for (let k = 0; k < 3; k++) d[i + k] = f[i + k] + g } },
+  /** Fills a shape column by column, for grain and edges that run upright; `row` for those that run across. */
+  columns(d, shape, { row = false, grain = 6, tilt = 0, only, even = 0 } = {}) {
+    const from = d.slice(), lines = new Map()
+    for (const i of inside(shape)) { const x = (i / 4) % W, y = Math.floor(i / 4 / W), key = row ? y : x, at = row ? x : y, l = lines.get(key) ?? [at, at]; lines.set(key, [Math.min(l[0], at), Math.max(l[1], at)]) }
+    for (const [key, [a, b]] of lines) for (let v = a; v <= b; v++) { const k = (v - a + 1) / (b - a + 2), g = (Math.random() - .5) * grain
+      const px = (u, side = 0) => ((row ? (key + Math.round(side)) * W + u : u * W + key + Math.round(side)) * 4), mean = (u, dir, c) => { let sum = 0; for (let o = -even; o <= even; o++) { const s = tilt * (u - v) + o; sum += from[px(u, s) + c] + from[px(u + dir, s) + c] + from[px(u + dir * 2, s) + c] } return sum / 3 / (even * 2 + 1) }, q = only === 'end' ? 1 : only === 'start' ? 0 : k
+      for (let c = 0; c < 3; c++) d[px(v) + c] = mean(a - 1, -1, c) * (1 - q) + mean(b + 1, 1, c) * q + g } },
+  /** Fills a shape from its top down, from what is over it to the colour `to`. */
+  wash(d, shape, { to }) {
+    const ys = shape.map((p) => p[1]), [top, low] = [Math.min(...ys), Math.max(...ys)], xs = shape.map((p) => p[0]), sum = [0, 0, 0]; let n = 0
+    for (let x = Math.min(...xs) + 8; x < Math.max(...xs) - 8; x++) { const i = ((top - 3) * W + Math.round(x)) * 4; n++; for (let c = 0; c < 3; c++) sum[c] += d[i + c] }
+    for (const i of inside(shape)) { const x = (i / 4) % W, y = Math.floor(i / 4 / W), k = Math.min(1, (y - top) / (low - top) * 2.5), near = Math.max(0, 1 - (y - top) / 26), up = ((top - 2 - Math.min(y - top, 14)) * W + x) * 4, g = (Math.random() - .5) * 5
+      for (let c = 0; c < 3; c++) d[i + c] = d[up + c] * near + (sum[c] / n * (1 - k) + to[c] * k) * (1 - near) + g } },
+  /** Takes thin bright things, such as painted rain, out of the shapes. */
+  sift(d, shapes, { r = 2, tall = true } = {}) {
+    const on = new Uint8Array(W * H * 4); for (const s of shapes) for (const i of inside(s)) on[i] = 1
+    const each = (go) => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (on[i]) go(i, x, y) } }
+    for (const pick of [Math.min, Math.max]) for (const step of tall ? [4] : [4, W * 4]) { const from = d.slice(); each((i) => { for (let k = 0; k < 3; k++) { let v = from[i + k]; for (let o = -r; o <= r; o++) if (on[i + o * step]) v = pick(v, from[i + o * step + k]); d[i + k] = v } }) }
+    const from = d.slice(); each((i) => { for (let k = 0; k < 3; k++) { let v = 0, n = 0; for (let o = -3; o <= 3; o++) { const j = i + o * W * 4; if (on[j] && Math.abs(from[j + k] - from[i + k]) < 16) { v += from[j + k]; n++ } } d[i + k] = v / n + (Math.random() - .5) * 5 } }) },
+  /** Takes small light spots, such as painted snow, out: a spot is lighter than nearly all that is `r` away. */
+  spots(d, shapes, { r = 7, by = 26 } = {}) {
+    for (let round = 0; round < 2; round++) { const from = d.slice(), light = (i) => from[i] * .3 + from[i + 1] * .5 + from[i + 2] * .2, ring = Array.from({ length: 16 }, (_, k) => (Math.round(Math.sin(k * .3927) * r) * W + Math.round(Math.cos(k * .3927) * r)) * 4), hit = new Set()
+      for (const s of shapes) for (const i of inside(s)) { const l = light(i); let n = 0; for (const o of ring) if (light(i + o) < l - by) n++; if (n >= 15) for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) hit.add(i + (y * W + x) * 4) }
+      for (const i of hit) for (let k = 0; k < 3; k++) { const v = ring.map((o) => from[i + o + k]).sort((a, b) => a - b); d[i + k] = (v[6] + v[7] + v[8]) / 3 + (Math.random() - .5) * 4 } } },
+  /** Empties a painted screen: finds the even slope of its colour and lays that over all but what is darker, such as a head before it. */
+  empty(d, shape, { dark = 22, light = 1, wider = 0 } = {}) {
+    const cells = inside(shape, wider); let use = cells, fit
+    for (let round = 0; round < 9; round++) {
+      let [n, x, y, xx, xy, yy] = [0, 0, 0, 0, 0, 0]; const v = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]
+      for (const i of use) { const u = ((i / 4) % W) / W, w = Math.floor(i / 4 / W) / W; n++; x += u; y += w; xx += u * u; xy += u * w; yy += w * w; for (let k = 0; k < 3; k++) { v[k][0] += d[i + k]; v[k][1] += d[i + k] * u; v[k][2] += d[i + k] * w } }
+      const m = inverse([n, x, y, x, xx, xy, y, xy, yy]); fit = v.map(([a, b, c]) => [m[0] * a + m[1] * b + m[2] * c, m[3] * a + m[4] * b + m[5] * c, m[6] * a + m[7] * b + m[8] * c])
+      const off = (i) => { const u = ((i / 4) % W) / W, w = Math.floor(i / 4 / W) / W; return [0, 1, 2].reduce((s, k) => s + d[i + k] - fit[k][0] - fit[k][1] * u - fit[k][2] * w, 0) / 3 }
+      use = cells.filter((i) => { const o = off(i); return o < 14 - round && o > -26 + round })
+    }
+    for (const i of cells) { const u = ((i / 4) % W) / W, w = Math.floor(i / 4 / W) / W, now = fit.map(([a, b, c]) => a + b * u + c * w), o = (d[i] + d[i + 1] + d[i + 2] - now[0] - now[1] - now[2]) / 3; if (o < -dark) continue; const g = (Math.random() - .5) * 5; for (let k = 0; k < 3; k++) d[i + k] = now[k] * light + g } },
+  /** Lets things.js draw on the picture, with a little grain on what it drew. */
+  draw(d, thing) {
+    const m = make(), c = pen(m), img = new ImageData(new Uint8ClampedArray(d), W, H); c.putImageData(img, 0, 0); thing(c)
+    const now = c.getImageData(0, 0, W, H).data
+    for (let i = 0; i < d.length; i += 4) { if (now[i] === d[i] && now[i + 1] === d[i + 1] && now[i + 2] === d[i + 2]) continue; const g = (Math.random() - .5) * 5; for (let k = 0; k < 3; k++) d[i + k] = now[i + k] + g } },
+  /** Copies a piece of the picture elsewhere, with a soft rim. */
+  copy(d, shape, { by: [dx, dy], soft = 3 }) {
+    const m = make(), c = pen(m); c.filter = `blur(${soft}px)`; path(c, points(shape)); c.fill(); const a = c.getImageData(0, 0, W, H).data, from = d.slice()
+    for (let i = 0; i < d.length; i += 4) { const k = a[i + 3] / 255, j = i - (dy * W + dx) * 4; if (k > 0) for (let q = 0; q < 3; q++) d[i + q] = from[i + q] * (1 - k) + from[j + q] * k } },
+}
+const strokes = (c, lines) => { c.lineCap = 'round'; for (const [color, width, x, y, ...rest] of lines) { c.strokeStyle = color; c.lineWidth = width; c.beginPath(); c.moveTo(x, y); if (rest.length === 2) c.lineTo(...rest); else if (rest.length === 4) c.quadraticCurveTo(...rest); else c.bezierCurveTo(...rest); c.stroke() } }
+
+/** Twice the size: a smooth enlargement whose edges are then drawn together, without light rims. */
+const enlarge = (from) => {
+  const [w, h] = [from.width * BIG, from.height * BIG], s = pen(from).getImageData(0, 0, from.width, from.height).data, a = new Float32Array(w * h * 3), row = new Float32Array(w * from.height * 3)
+  const wave = (x) => (x === 0 ? 1 : Math.abs(x) >= 3 ? 0 : 3 * Math.sin(Math.PI * x) * Math.sin(Math.PI * x / 3) / (Math.PI * x) ** 2)
+  const taps = [0, 1].map((o) => { const at = o ? .25 : -.25, k = [-2, -1, 0, 1, 2, 3].map((i) => i - 0).map((i) => wave(i - (o ? .25 : .75))), n = k.reduce((x, y) => x + y); return { first: at < 0 ? -3 : -2, k: k.map((x) => x / n) } })
+  const hold = (v, m) => Math.max(0, Math.min(m - 1, v))
+  for (let y = 0; y < from.height; y++) for (let x = 0; x < w; x++) { const { first, k } = taps[x & 1], b = x >> 1; for (let c = 0; c < 3; c++) { let v = 0; for (let i = 0; i < 6; i++) v += k[i] * s[(y * from.width + hold(b + first + i, from.width)) * 4 + c]; row[(y * w + x) * 3 + c] = v } }
+  for (let y = 0; y < h; y++) { const { first, k } = taps[y & 1], b = y >> 1; for (let x = 0; x < w * 3; x++) { let v = 0; for (let i = 0; i < 6; i++) v += k[i] * row[hold(b + first + i, from.height) * w * 3 + x]; a[y * w * 3 + x] = v } }
+  const out = make(w, h), d = new ImageData(w, h), l = w * 3
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) { const i = (y * w + x) * 3 + c, L = x ? a[i - 3] : a[i], R = x < w - 1 ? a[i + 3] : a[i], U = y ? a[i - l] : a[i], D = y < h - 1 ? a[i + l] : a[i], v = a[i]
+    d.data[(y * w + x) * 4 + c] = Math.max(Math.min(L, R, U, D, v), Math.min(Math.max(L, R, U, D, v), v + (v * 4 - L - R - U - D) * .55)) }
+  for (let i = 3; i < d.data.length; i += 4) d.data[i] = 255
+  pen(out).putImageData(d, 0, 0); return out }
+
+/** The 3 by 3 numbers that take 0..1 (upwards) to the corners given as top left, top right, bottom right, bottom left. */
+const quad = ([tl, tr, br, bl]) => { const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = [bl, br, tr, tl], dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2, sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3, n = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / n, q = (dx1 * sy - sx * dy1) / n
+  return [x1 - x0 + g * x1, x3 - x0 + q * x3, x0, y1 - y0 + g * y1, y3 - y0 + q * y3, y0, g, q, 1] }
+const inverse = ([a, b, c, d, e, f, g, h, i]) => { const A = e * i - f * h, B = f * g - d * i, C = d * h - e * g, n = a * A + b * B + c * C; return [A, c * h - b * i, b * f - c * e, B, a * i - c * g, c * d - a * f, C, b * g - a * h, a * e - b * d].map((v) => v / n) }
+const short = (a) => a.map((v) => +v.toPrecision(7))
+
+const file = async (c, quality) => { const b = await new Promise((r) => c.toBlob(r, 'image/webp', quality)); const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s) }
+
+window.bake = async (id) => {
+  const r = recipes[id], picture = await load(`pictures/${id}.png`), base = make(), b = pen(base); b.drawImage(picture, 0, 0, W, H)
+  const apply = (c, list = []) => { const d = c.getImageData(0, 0, W, H); for (const [how, shape, more] of list) repairs[how](d.data, shape, more); c.putImageData(d, 0, 0) }
+  apply(b, r.repair)
+  // what is cut out, with closed eyes painted over the open ones
+  const whole = make(), wc = pen(whole); wc.drawImage(base, 0, 0)
+  if (r.lids) { apply(wc, r.lids.heal.map(([shape, good = 'skin', more]) => ['heal', shape, { good, ...more }])); strokes(wc, r.lids.lines) }
+  apply(b, r.under)
+  const cut = mask(r.cut), soft = mask(r.soft), more = mask([r.lids ? [1.2, ...r.lids.heal.map(([s]) => s)] : r.spare, ...(r.more ?? [])].map((x) => x || []), r.before)
+  // only the cut parts are kept, so that the file is small
+  const big = enlarge(whole), only = make(W * BIG, H * BIG), o = pen(only), keep = make(), k = pen(keep); k.lineWidth = 12; k.lineJoin = 'round'
+  for (const s of [...(r.cut ?? []).flatMap(([, ...s]) => s), ...(r.lids?.heal.map(([s]) => s) ?? [])]) { path(k, points(s)); k.fill(); k.stroke() }
+  o.fillStyle = '#806a58'; o.fillRect(0, 0, W * BIG, H * BIG); const t = make(W * BIG, H * BIG), tc = pen(t); tc.drawImage(keep, 0, 0, W * BIG, H * BIG); tc.globalCompositeOperation = 'source-in'; tc.drawImage(big, 0, 0); o.drawImage(t, 0, 0)
+  const first = make(), f = pen(first); f.drawImage(base, 0, 0); f.drawImage(whole, 0, 0)
+  if (r.lids) { const open = make(), oc = pen(open); oc.drawImage(picture, 0, 0, W, H); apply(oc, r.repair); f.drawImage(open, 0, 0) }
+  const [tl, tr, br, bl] = r.clock.face, wide = Math.hypot(tr[0] - tl[0], tr[1] - tl[1]) + Math.hypot(br[0] - bl[0], br[1] - bl[1]), tall = Math.hypot(bl[0] - tl[0], bl[1] - tl[1]) + Math.hypot(br[0] - tr[0], br[1] - tr[1]), place = quad(r.clock.face)
+  const shape = (wide / tall) * (r.clock.wide ?? 1), x = (v) => (v / 640 - 1) * 16 / 9
+  const info = { camera: { position: [0, -1, 0], target: [0, 0, 0], halfWidth: 1.777778, halfHeight: 1 }, cover: { wide: 1, tall: 1 }, keep: short(r.keep.map(x)), clock: { half: short([shape, 1]), rows: r.clock.rows ?? (shape > 1.35 ? { time: [0, .20, .86], date: [0, -.58, .26] } : { time: [0, .34, .70 * Math.min(1, shape / 1.02)], day: [0, -.30, .23], date: [0, -.66, .23] }) }, face: short(inverse(place)), place: short(place) }
+  const files = { base: await file(enlarge(base), .88), parts: await file(only, .88), cut: await file(cut, 1), soft: await file(soft, 1), more: await file(more, 1) }
+  for (const [n, s] of Object.entries(r.strips ?? {})) files[n] = await file(await strip(s), .86)
+  return { info, files } }
+
+/** Cuts the empty sky off a long picture and joins its ends where they differ least. */
+const strip = async ({ from, sky = true, over = 260, tint = [1, 1, 1], trim = 44, foot = 12, empty = 214 }) => {
+  const i = await load(`pictures/${from}.png`), [w, h] = [i.width - trim * 2, i.height - foot], c = make(w, h), x = pen(c); x.drawImage(i, -trim, 0); const img = x.getImageData(0, 0, w, h), d = img.data
+  if (sky) { const seen = new Uint8Array(w * h), todo = []; const push = (px, py) => { const k = py * w + px; if (px >= 0 && py >= 0 && px < w && py < h && !seen[k] && Math.min(d[k * 4], d[k * 4 + 1], d[k * 4 + 2]) > empty) { seen[k] = 1; todo.push(k) } }
+    for (let a = 0; a < w; a++) push(a, 0); while (todo.length) { const k = todo.pop(), a = k % w, b = (k / w) | 0; push(a - 1, b); push(a + 1, b); push(a, b - 1); push(a, b + 1) }
+    // and what is left standing alone in it
+    const known = Uint8Array.from(seen); for (let k = 0; k < w * h; k++) if (!known[k]) { const piece = [k]; known[k] = 1; for (let a = 0; a < piece.length; a++) for (const o of [1, -1, w, -w]) { const j = piece[a] + o; if (j >= 0 && j < w * h && !known[j]) { known[j] = 1; piece.push(j) } } if (piece.length < 4000) for (const j of piece) seen[j] = 1 }
+    // the light rim that the white sky left on the edge goes too
+    const near = (k, r) => { const a = k % w, b = (k / w) | 0; for (let q = -r; q <= r; q++) for (let p = -r; p <= r; p++) if (p * p + q * q <= r * r && a + p >= 0 && a + p < w && b + q >= 0 && b + q < h && seen[(b + q) * w + a + p]) return true; return false }
+    for (let k = 0; k < w * h; k++) if (seen[k]) d[k * 4 + 3] = 0; else if (near(k, 1)) d[k * 4 + 3] = 0; else if (near(k, 2)) d[k * 4 + 3] = 130 }
+  for (let k = 0; k < d.length; k += 4) for (let q = 0; q < 3; q++) d[k + q] *= tint[q]
+  const cost = new Float32Array(over * h), n = w - over; for (let y = 0; y < h; y++) for (let a = 0; a < over; a++) { const p = (y * w + a) * 4, q = (y * w + n + a) * 4; let v = 0; for (let k = 0; k < 4; k++) v += Math.abs((k < 3 ? d[p + k] * d[p + 3] - d[q + k] * d[q + 3] : (d[p + 3] - d[q + 3]) * 255) / 255); let best = 0; if (y) best = Math.min(...[-1, 0, 1].map((o) => (a + o < 0 || a + o >= over ? 1e9 : cost[(y - 1) * over + a + o]))); cost[y * over + a] = v + best + (a < 12 || a > over - 12 ? 1e6 : 0) }
+  const out = new ImageData(n, h); let at = 0, low = 1e12; for (let a = 0; a < over; a++) if (cost[(h - 1) * over + a] < low) { low = cost[(h - 1) * over + a]; at = a }
+  for (let y = h - 1; y >= 0; y--) { for (let a = 0; a < n; a++) { const p = (y * w + a) * 4, q = (y * w + n + a) * 4, k = a >= over ? 1 : Math.max(0, Math.min(1, (a - at) / 5 + .5)), o = (y * n + a) * 4, A = d[p + 3] * k + (k < 1 ? d[q + 3] * (1 - k) : 0); for (let c = 0; c < 3; c++) out.data[o + c] = A ? (d[p + c] * d[p + 3] * k + (k < 1 ? d[q + c] * d[q + 3] * (1 - k) : 0)) / A : 0; out.data[o + 3] = A }
+    if (y) { let best = 1e12, to = at; for (const o of [-1, 0, 1]) if (at + o >= 0 && at + o < over && cost[(y - 1) * over + at + o] < best) { best = cost[(y - 1) * over + at + o]; to = at + o } at = to } }
+  const r = make(n, h); pen(r).putImageData(out, 0, 0); return r }
+/** The repaired picture alone. */
+window.look = async (id) => { const c = make(), x = pen(c); x.drawImage(await load(`pictures/${id}.png`), 0, 0, W, H); const d = x.getImageData(0, 0, W, H); for (const [how, shape, more] of recipes[id].repair ?? []) repairs[how](d.data, shape, more); x.putImageData(d, 0, 0); return c.toDataURL('image/png') }
+document.title = 'ready'
+</script>

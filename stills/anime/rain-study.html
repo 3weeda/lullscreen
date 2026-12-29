@@ -1,0 +1,122 @@
+<!doctype html><meta charset="utf8"><title>Rain study</title>
+<style>html,body{margin:0;height:100%;background:#0b0f18;overflow:hidden}canvas{position:fixed;width:max(100vw,177.78vh);height:max(56.25vw,100vh);left:50%;top:50%;translate:-50% -50%}</style><canvas id="view"></canvas>
+<script type="module">
+// One drawing that moves: soft masks say what may bend, a shader bends it. ?at=3 stands still at 3 seconds.
+const W = 1280, H = 720, asked = new URLSearchParams(location.search).get('at')
+const make = (w = W, h = H) => Object.assign(document.createElement('canvas'), { width: w, height: h })
+const picture = new Image(); picture.src = 'rain-study.png'; await picture.decode()
+const letters = await (await fetch('/web/src/shared/letters.json')).json()
+
+// ---------- the masks ----------
+const path = (c, p) => { c.beginPath(); p.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath() }
+const mask = (parts) => { // one shape in each of red, green and blue
+  const all = make(), a = all.getContext('2d'); a.fillStyle = '#000'; a.fillRect(0, 0, W, H); a.globalCompositeOperation = 'lighter'
+  parts.forEach(([soft, ...shapes], i) => { const m = make(), c = m.getContext('2d'); c.fillStyle = ['#f00', '#0f0', '#00f'][i]; c.filter = `blur(${soft}px)`; for (const s of shapes) { path(c, s); c.fill() } a.drawImage(m, 0, 0) })
+  return all }
+const PANES = [[[504, 0], [686, 0], [688, 437], [624, 437], [601, 404], [569, 352], [579, 330], [576, 268], [593, 245], [599, 215], [605, 185], [602, 155], [593, 128], [576, 92], [546, 63], [504, 50]],
+  [[725, 0], [929, 0], [929, 138], [918, 142], [916, 197], [929, 197], [930, 447], [727, 441]], [[970, 0], [1220, 0], [1221, 458], [971, 450]], [[1249, 6], [1280, 205], [1280, 460], [1252, 458]]]
+// Parts that lie over the clothes. Each is cut out and moves as one piece, so that nothing under it is pulled along.
+const HAIR = [[357, 222], [352, 245], [335, 268], [317, 290], [309, 319], [340, 313], [366, 304], [368, 325], [375, 345], [388, 362], [385, 377], [397, 367], [402, 349], [416, 367], [432, 381], [450, 390], [443, 370], [447, 365], [445, 335], [441, 300], [438, 262], [437, 232]]
+const FRONT = [[473, 307], [479, 329], [489, 350], [502, 370], [507, 386], [511, 386], [510, 392], [503, 399], [516, 398], [520, 391], [518, 402], [531, 399], [541, 381], [547, 371], [557, 363], [563, 351], [567, 353], [575, 341], [577, 310], [575, 280], [571, 256], [568, 236], [558, 256], [545, 281], [520, 299], [492, 314]]
+const HAND = [[501, 558], [508, 563], [545, 551], [551, 549], [531, 533], [524, 525], [529, 518], [538, 520], [548, 530], [546, 525], [551, 525], [568, 547], [586, 554], [600, 562], [605, 575], [607, 588], [620, 614], [614, 614], [603, 603], [592, 613], [580, 620], [560, 621], [520, 617], [491, 616], [486, 600], [490, 580]]
+const cut = mask([[.7, HAIR], [.7, FRONT], [.7, HAND]])
+const body = mask([
+  [5, [[348, 120], [400, 60], [500, 38], [580, 75], [612, 170], [598, 262], [582, 340], [612, 398], [650, 452], [690, 498], [702, 560], [222, 600], [219, 480], [238, 390], [262, 338], [312, 312], [346, 240]]], // breath
+  [8, [[338, 150], [392, 62], [500, 36], [582, 72], [616, 170], [610, 262], [594, 318], [520, 326], [440, 322], [328, 300]]]]) // head
+const more = mask([
+  [6, []],
+  [5, [[238, 640], [262, 598], [330, 578], [440, 588], [452, 640], [330, 676], [250, 668]]], // the cat
+  [.8, ...PANES]]) // glass
+
+// ---------- the drawing without its own rain, and with closed eyes ----------
+const get = (m) => m.getContext('2d').getImageData(0, 0, W, H)
+const plate = make(), pc = plate.getContext('2d', { willReadFrequently: true }); pc.drawImage(picture, 0, 0, W, H)
+const flat = make(), fc = flat.getContext('2d'); fc.fillStyle = '#f00'; for (const p of PANES) { path(fc, p); fc.fill() }
+const glass = get(flat).data, img = pc.getImageData(0, 0, W, H), D = img.data
+/** Takes thin bright things away: the lowest of the neighbours, then the highest of those. */
+const sift = (r) => { for (const pick of [Math.min, Math.max]) { const from = D.slice(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (glass[i] < 128) continue
+  for (let k = 0; k < 3; k++) { let v = from[i + k]; for (let o = -r; o <= r; o++) { const j = i + o * 4; if (x + o >= 0 && x + o < W && glass[j] > 127) v = pick(v, from[j + k]) } D[i + k] = v } } } }
+sift(2)
+{ const from = D.slice(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (glass[i] < 128) continue // and the level marks that this leaves
+  for (let k = 0; k < 3; k++) { let v = 0, n = 0; for (let o = -3; o <= 3; o++) { const j = i + o * W * 4; if (glass[j] > 127 && Math.abs(from[j + k] - from[i + k]) < 16) { v += from[j + k]; n++ } } D[i + k] = v / n + (Math.random() - .5) * 5 } } }
+/** Fills a hole from what stands around it. */
+const heal = (d, hole, good = () => true, rounds = 400, wider = 0) => { const m = make(), c = m.getContext('2d'); c.fillStyle = '#f00'; path(c, hole); c.fill(); if (wider) { c.strokeStyle = '#f00'; c.lineWidth = wider * 2; c.stroke() } const h = get(m).data, xs = hole.map((p) => p[0]), ys = hole.map((p) => p[1]), [x0, x1, y0, y1] = [Math.min(...xs) - 2 - wider, Math.max(...xs) + 2 + wider, Math.min(...ys) - 2 - wider, Math.max(...ys) + 2 + wider]
+  const cells = []; let sum = [0, 0, 0], n = 0
+  for (let y = y0 | 0; y <= y1; y++) for (let x = x0 | 0; x <= x1; x++) { const i = (y * W + x) * 4; if (h[i] > 99) cells.push(i); else if (good(d, i)) { n++; for (let k = 0; k < 3; k++) sum[k] += d[i + k] } }
+  const set = new Set(cells), f = new Float32Array(d.length); for (let i = 0; i < d.length; i++) f[i] = d[i]; for (const i of cells) for (let k = 0; k < 3; k++) f[i + k] = sum[k] / n
+  for (let r = 0; r < rounds; r++) for (const i of cells) for (let k = 0; k < 3; k++) { let v = 0, m = 0; for (const j of [i - 4, i + 4, i - W * 4, i + W * 4]) if (set.has(j) || good(d, j)) { v += f[j + k]; m++ } if (m) f[i + k] = v / m }
+  for (const i of cells) { const grain = (Math.random() - .5) * 7; for (let k = 0; k < 3; k++) d[i + k] = f[i + k] + grain } }
+heal(D, Array.from({ length: 24 }, (_, i) => [874 + 50 * Math.cos(i * .2618), 290 + 45 * Math.sin(i * .2618)]), undefined, 900) // no moon in the rain
+pc.putImageData(img, 0, 0)
+const whole = make(); whole.getContext('2d').drawImage(plate, 0, 0) // with the hair and the hand still in it
+const shut = make(), sc = shut.getContext('2d', { willReadFrequently: true }); sc.drawImage(plate, 0, 0); const si = sc.getImageData(0, 0, W, H), skin = (d, i) => d[i] > 205 && d[i + 1] > 165 && d[i] - d[i + 2] > 12
+heal(si.data, [[461, 201], [472, 199], [503, 199], [511, 214], [507, 220], [500, 229], [484, 226], [468, 217]], skin); heal(si.data, [[540, 226], [549, 217], [563, 217], [569, 222], [565, 236], [556, 243], [543, 240], [540, 234]], skin); sc.putImageData(si, 0, 0)
+sc.strokeStyle = '#2a1d20'; sc.lineCap = 'round'
+for (const [w, ...q] of [[3, 465, 213, 482, 226, 506, 219], [1.6, 468, 216, 465, 218, 463, 219], [1.6, 473, 219, 471, 222, 469, 223], [2.6, 543, 232, 553, 241, 567, 231]]) { sc.lineWidth = w; sc.beginPath(); sc.moveTo(q[0], q[1]); sc.quadraticCurveTo(q[2], q[3], q[4], q[5]); sc.stroke() }
+
+// what is under the cut parts: only a thin edge of it ever shows
+const bright = (d, i) => d[i] + d[i + 1] + d[i + 2] > 230
+for (const m of [plate, shut]) { const x = m.getContext('2d'), a = x.getImageData(0, 0, W, H); for (const p of [HAIR.filter(([, y]) => y > 262).concat([[438, 275], [345, 275]]), FRONT.filter(([, y]) => y > 300), HAND]) heal(a.data, p, bright, 90, 2); x.putImageData(a, 0, 0) }
+
+// ---------- the clock's face ----------
+const face = make(532, 548), kc = face.getContext('2d')
+const word = (t, x, y, h, color, glow) => { const th = letters.thick * h, size = h - th, all = [...t].map((k) => k === ' ' ? { w: .5, lines: [] } : k === ':' ? { w: .2, lines: [.27, .71].map((z) => [.1, z, .1, z, .1, z + .02, .1, z + .02]) } : letters.letters[k])
+  let left = x - all.reduce((s, l) => s + l.w + letters.gap, -letters.gap) * size / 2; kc.strokeStyle = color; kc.lineWidth = th; kc.lineCap = kc.lineJoin = 'round'; kc.shadowColor = '#ffb65c'; kc.shadowBlur = glow
+  for (const l of all) { for (const q of l.lines) { kc.beginPath(); kc.moveTo(left + q[0] * size, y + (q[1] - .5) * size); for (let i = 2; i < q.length; i += 6) kc.bezierCurveTo(...[0, 2, 4].flatMap((k) => [left + q[i + k] * size, y + (q[i + k + 1] - .5) * size])); kc.stroke() } left += (l.w + letters.gap) * size } }
+let shown = ''
+const tell = () => { const n = new Date(), up = (o) => n.toLocaleDateString('en-GB', o).toUpperCase(), time = `${n.getHours() % 12 || 12}:${String(n.getMinutes()).padStart(2, '0')}`, half = n.getHours() < 12 ? 'AM' : 'PM', rows = [time, up({ weekday: 'short' }) + ' ' + half, `${n.getDate()} ${up({ month: 'short' }).slice(0, 3)}`], key = rows.join(); if (key === shown) return false
+  shown = key; kc.clearRect(0, 0, 532, 548); word(rows[0], 270, 200, rows[0].length > 4 ? 148 : 178, '#ffe2ae', 40); word(rows[1], 270, 366, 62, '#f3c98d', 20); word(rows[2], 270, 456, 62, '#f3c98d', 20); return true }
+
+// ---------- the shader ----------
+const view = document.getElementById('view'), gl = view.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true })
+const SHADER = `#version 300 es
+precision highp float; uniform sampler2D plate, shut, whole, cut, body, more, face; uniform float t, blink; uniform vec2 size; out vec4 o;
+const vec2 ALL = vec2(1280., 720.);
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(float x) { float i = floor(x), f = fract(x); return mix(hash(vec2(i, 3.)), hash(vec2(i + 1., 3.)), f * f * (3. - 2. * f)) * 2. - 1.; }
+/** Between the drawing's own points, without the steps that plain enlarging leaves. */
+vec3 see(sampler2D s, vec2 p) { vec2 c = p - .5, f = fract(c); c -= f; vec2 a = f * (-.5 + f * (1. - .5 * f)), b = 1. + f * f * (-2.5 + 1.5 * f), d = f * (.5 + f * (2. - 1.5 * f)), e = f * f * (-.5 + .5 * f), m = b + d, q = c + .5 + d / m;
+  vec2 l = c - .5, r = c + 2.5; vec3 v = texture(s, vec2(q.x, l.y) / ALL).rgb * m.x * a.y + texture(s, vec2(l.x, q.y) / ALL).rgb * a.x * m.y + texture(s, q / ALL).rgb * m.x * m.y + texture(s, vec2(r.x, q.y) / ALL).rgb * e.x * m.y + texture(s, vec2(q.x, r.y) / ALL).rgb * m.x * e.y;
+  return v / (m.x * a.y + a.x * m.y + m.x * m.y + e.x * m.y + m.x * e.y); }
+float breath(float x) { float k = .5 - .5 * cos(6.2832 * x); return k * k * (3. - 2. * k); }
+/** Rain that falls outside, in one depth. */
+float rain(vec2 p, float wide, float fast, float tall, float id) { p.x += p.y * .035; float n = floor(p.x / wide), k = hash(vec2(n, id)), way = p.y - t * fast * (.85 + .3 * k) + k * 3000., gap = tall * (3.5 + 4. * k), m = floor(way / gap), z = hash(vec2(n + 7. * id, m));
+  float x = (fract(p.x / wide) - .15 - .7 * z) * wide, y = fract(way / gap) * gap / (tall * (.5 + z)); return smoothstep(1.1, .3, abs(x)) * smoothstep(0., .5, y) * smoothstep(1., .92, y) * step(.25, z); }
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) / size * ALL; vec3 a = texture(body, p / ALL).rgb, b = texture(more, p / ALL).rgb; vec2 d = vec2(0.);
+  float rise = breath(t / 4.7) * 1.7; d.y += rise * a.r * smoothstep(548., 412., p.y);
+  float nod = .009 * sin(t * 1.45) * (.6 + .4 * noise(t * .13)) + .010 * noise(t * .21 + 9.); vec2 r = p - vec2(480., 345.), head = vec2(-r.y, r.x) * nod; d += head * a.g;
+  d.y += b.g * breath(t / 3.6) * 2.8 * smoothstep(668., 590., p.y);
+  float ear = smoothstep(.985, 1., sin(t * .37)) * sin(t * 30.) * 1.6; d.x += ear * smoothstep(20., 4., length(p - vec2(436., 598.)));
+  vec2 q = p + d; vec3 c = mix(see(plate, q), see(shut, q), blink);
+  // the hair hangs from the head and swings a little at its ends
+  vec2 hang = p + head + vec2(0., rise); float end = smoothstep(265., 392., p.y); end *= end;
+  vec2 h1 = hang + vec2(end * (2.6 * sin(t * .9) + 1.3 * noise(t * .5 + 4.)), 0.), h2 = hang + vec2(smoothstep(312., 402., p.y) * (2.2 * sin(t * .9 - .5) + 1.2 * noise(t * .5 + 14.)), 0.);
+  c = mix(c, see(whole, h1), texture(cut, h1 / ALL).r); c = mix(c, see(whole, h2), texture(cut, h2 / ALL).g);
+  // the hand turns in its wrist: small strokes along a line, a rest, and back
+  float turn = mod(t, 12.), busy = smoothstep(.3, 1.2, turn) * smoothstep(8.6, 7.6, turn), along = smoothstep(.3, 8.4, turn) - smoothstep(9., 11.4, turn);
+  float angle = (along - .5) * .030 + busy * (.0065 * sin(t * 9.2) + .0045 * sin(t * 14.3 + 1.)) - .012 * smoothstep(8.8, 9.6, turn) * smoothstep(11.6, 10.8, turn); vec2 w = p - vec2(496., 588.), h3 = p + vec2(w.y, -w.x) * -angle;
+  c = mix(c, see(whole, h3), texture(cut, h3 / ALL).b); float pane = texture(more, q / ALL).b;
+  // outside
+  if (pane > .01) { float near = dot(c, vec3(.4, .4, .2)), warm = smoothstep(.02, .3, c.r - c.b + .1) * smoothstep(330., 350., q.y); c *= 1. + warm * .16 * noise(t * 1.3 + floor(q.x / 46.) * 7.);
+    float w = rain(q, 17., 620., 34., 1.) * .16 + rain(q, 31., 900., 70., 2.) * .26 + rain(q, 67., 1250., 120., 3.) * .40; c = mix(c, vec3(.80, .88, .97), w * pane);
+    vec2 g = floor(q / 7.); float beat = floor(t * 7. + hash(g) * 9.); if (hash(g + beat) > .955) { vec2 s = fract(q / 7.) - .5 + .5 * (vec2(hash(g + beat + 3.), hash(g - beat + 5.)) - .5); c = mix(c, vec3(.86, .92, 1.), .6 * pane * smoothstep(.20, .08, length(s)) * smoothstep(405., 440., q.y)); } }
+  // the lamp breathes a little, and dust floats in its light
+  float lamp = exp(-length((q - vec2(250., 290.)) / vec2(250., 230.)) * 1.6); c *= 1. + lamp * .06 * noise(t * 1.1); 
+  for (int i = 0; i < 9; i++) { float k = float(i); vec2 s = vec2(210. + 150. * hash(vec2(k, 1.)) + 22. * sin(t * .21 + k * 2.), 300. + 230. * fract(hash(vec2(k, 2.)) - t * .010 * (.6 + hash(vec2(k, 3.))))); c += vec3(1., .85, .55) * .22 * smoothstep(1.7, .3, length(q - s)) * (.5 + .5 * sin(t * .7 + k)) * (1. - pane); }
+  // the clock
+  float u = (p.x - 930.) / 132., v = (p.y - mix(494., 504., u)) / (mix(624., 642., u) - mix(494., 504., u)); if (u > 0. && u < 1. && v > 0. && v < 1.) { vec4 k = texture(face, vec2(u, v)); c = c * (1. - k.a) + k.rgb; c += vec3(1., .62, .25) * .035; }
+  vec2 e = (p - vec2(996., 660.)) / vec2(120., 40.); c += vec3(1., .6, .25) * .07 * exp(-dot(e, e)) * step(640., p.y);
+  o = vec4(c, 1.); }`
+const program = gl.createProgram(); for (const [k, s] of [[gl.VERTEX_SHADER, '#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID==1?3:-1,gl_VertexID==2?3:-1),0,1);}'], [gl.FRAGMENT_SHADER, SHADER]]) { const h = gl.createShader(k); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(h)); gl.attachShader(program, h) }
+gl.linkProgram(program); gl.useProgram(program); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); const at = (n) => gl.getUniformLocation(program, n)
+const load = (unit, name, from) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, load[name] ??= gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, from); gl.generateMipmap(gl.TEXTURE_2D); const mip = name === 'face'; for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.uniform1i(at(name), unit) }
+load(0, 'plate', plate); load(1, 'shut', shut); load(2, 'body', body); load(3, 'more', more); load(5, 'whole', whole); load(6, 'cut', cut)
+/** Eyes close for a moment every few seconds, now and then twice. */
+const blinkAt = (t) => { const n = Math.floor(t / 4.3), k = Math.sin(n * 91.7) * .5 + .5, one = (s) => { const x = t - n * 4.3 - s; return x < 0 || x > .24 ? 0 : x < .06 ? x / .06 : x < .14 ? 1 : (.24 - x) / .10 }; return Math.max(one(.6 + k * 3), k > .7 ? one(.95 + k * 3) : 0) }
+const began = performance.now()
+const draw = (t) => { const k = Math.min(devicePixelRatio, 2), w = Math.round(view.clientWidth * k), h = Math.round(view.clientHeight * k); if (view.width !== w || view.height !== h) { view.width = w; view.height = h } gl.viewport(0, 0, w, h)
+  if (tell()) load(4, 'face', face); gl.uniform1f(at('t'), t); gl.uniform1f(at('blink'), new URLSearchParams(location.search).has('shut') ? 1 : blinkAt(t)); gl.uniform2f(at('size'), w, h); gl.drawArrays(gl.TRIANGLES, 0, 3) }
+const frame = (now) => { draw(asked === null ? (now - began) / 1000 : +asked); if (asked === null) requestAnimationFrame(frame) }
+requestAnimationFrame(frame); window.still = (t) => { draw(t); return view.toDataURL('image/jpeg', .92) } // still: for films
+</script>

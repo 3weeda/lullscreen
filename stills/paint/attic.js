@@ -1,0 +1,58 @@
+import * as p from './paint.js'
+const { poly, blob, oval, hand, paint, ink, fill, shade, light, glow, mix, ramp, inside, R, css, leaves, cloud } = p
+export default () => {
+  const c = p.c, line = '#2b1a2c', all = poly([[0, 0], [1600, 0], [1600, 900], [0, 900]])
+  paint(all, (x, y) => ramp([[0, '#33407c'], [.25, '#6a62a0'], [.48, '#c9809c'], [.66, '#f5a982'], [.78, '#ffd59a']], y / 760), { long: 160, wide: 34, vary: 5, turn: .1, alpha: .35 })
+  for (let i = 0; i < 46; i++) fill(oval(R(0, 1600), R(20, 230) ** 1, R(.8, 2)), '#fff6dc', R(.4, .95))
+cloud(1110, 566, 800, 340, ['#ffdcb8', '#e2929a', '#8a6ca4'], [.5, -.8]); cloud(400, 580, 560, 210, ['#ffd6ac', '#df8c94', '#8a6ca4'], [.6, -.7]); cloud(760, 590, 420, 90, ['#ffe6ba', '#f3a994', '#b07a9c'], [.4, -.8])
+  // hills and the sea at the end of the town
+  const sea = poly([[0, 566], [1600, 566], [1600, 640], [0, 640]]); paint(sea, (x) => mix('#ffcf98', '#a878a4', Math.abs(x - 800) / 620), { long: 90, wide: 5, vary: 8, turn: .02 })
+  const far = blob([[-20, 640, 1], [-20, 500, 1], [160, 478], [320, 520], [470, 572], [600, 640, 1]]); paint(far, '#75649a', { long: 60, wide: 14, vary: 5 }); const far2 = blob([[1000, 640, 1], [1130, 566], [1300, 512], [1460, 486], [1620, 500, 1], [1620, 640, 1]]); paint(far2, '#6d5c94', { long: 60, wide: 14, vary: 5 })
+  for (let i = 0; i < 90; i++) { const l = R() < .5, x = l ? R(20, 480) : R(1120, 1590); fill(oval(x, R(560, 632), R(1.2, 2.6)), '#ffe09a', R(.5, 1)) }
+  // rooftops, row before row; the near ones are darker and sharper
+  const house = (x, y, w, k, t) => { const [wall, roof, dark] = [mix('#d99a88', '#3e335c', t), mix(['#c45f58', '#b5566a', '#a8605a', '#8d5474'][(R() * 4) | 0], '#33284e', t), mix('#7a4a70', '#241c3c', t)], h = w * k
+    const b = poly([[x - w / 2, y + 160], [x - w / 2, y], [x + w / 2, y], [x + w / 2, y + 160]]); paint(b, (px) => mix(wall, dark, (px - x) / w * .7 + .3), { long: 30, wide: 10, angle: 1.5, vary: 6 })
+    const q = R() < .5 ? [[x - w * .58, y + 6], [x - w * .38, y - h], [x + w * .38, y - h], [x + w * .58, y + 6]] : [[x - w * .58, y + 6], [x, y - h * 1.25], [x + w * .58, y + 6]]; const r = poly(q); paint(r, (px, py) => mix(roof, dark, (px - x) / w * .5 + .25), { long: 26, wide: 6, vary: 10, turn: .05 }); inside(r, () => { for (let yy = y - h * 1.2; yy < y; yy += 8) ink(blob([[x - w, yy], [x, yy + 2], [x + w, yy]], true), dark, 1.2, .5) }); ink(r, line, 1.5, .45)
+    if (R() < .7) { const cx = x + R(-.28, .28) * w, ch = poly([[cx - 8, y - h * .5], [cx - 8, y - h * 1.35], [cx + 8, y - h * 1.35], [cx + 8, y - h * .5]]); paint(ch, dark, { long: 14, wide: 5 }); if (R() < .3) p.steam(cx, y - h * 1.38, 70, '#ffe3d0', .3) }
+    const n = Math.max(1, Math.round(w / 48)); for (let i = 0; i < n; i++) { const wx = x + ((i + .5) / n - .5) * w * .86, on = R() < .62, s = poly([[wx - 8, y + 18], [wx + 8, y + 18], [wx + 8, y + 40], [wx - 8, y + 40]]); fill(s, on ? '#ffd277' : mix('#5a6a9a', '#231c40', t)); if (on) glow(wx, y + 28, 46, '#ffb050', .5); c.strokeStyle = css(dark); c.lineWidth = 2; c.beginPath(); c.moveTo(wx, y + 18); c.lineTo(wx, y + 40); c.moveTo(wx - 8, y + 28); c.lineTo(wx + 8, y + 28); c.stroke() } }
+  for (let x = -20; x < 1640; x += R(44, 70)) house(x, 626 + R(-10, 10), R(54, 78), .5, .22)
+  // a clock tower would steal the show, so a round water tower stands there
+  { const x = 1010; for (const d of [-26, 0, 26]) { c.strokeStyle = css('#4a3a64'); c.lineWidth = 5; c.beginPath(); c.moveTo(x + d, 540); c.lineTo(x + d * 1.3, 660); c.stroke() } const t = hand(x - 38, 478, 76, 66, 6, 1); paint(t, (px) => mix('#b0728a', '#4f3c6c', (px - x + 38) / 76), { long: 40, wide: 7, angle: 1.55 }); const r = poly([[x - 48, 482], [x, 440], [x + 48, 482]]); paint(r, '#6a4470', { long: 26, wide: 7 }) }
+  for (let x = -20; x < 1640; x += R(84, 120)) house(x, 690 + R(-14, 12), R(100, 136), .46, .48)
+  for (const [x, w] of [[90, 210], [330, 200], [1250, 230], [1500, 220], [700, 220], [980, 210]]) house(x, 776 + R(-10, 14), w, .42, .7)
+  // birds going home
+  for (const [x, y, s] of [[640, 210, 13], [676, 228, 11], [604, 236, 10], [718, 214, 9], [570, 262, 9]]) ink(blob([[x - s, y - s * .3], [x - s * .4, y - s * .5], [x, y], [x + s * .4, y - s * .5], [x + s, y - s * .3]], true), '#3a2c54', 2.4, .9)
+
+  // the room round the window: a sloping roof, open shutters, lamp light from the right
+  const open = blob([[250, 742, 1], [250, 250], [300, 120], [440, 44], [800, 20], [1160, 44], [1300, 120], [1350, 250], [1350, 742, 1]])
+  const wall = new Path2D(); wall.rect(0, 0, 1600, 900); wall.addPath(open); wall.box = [0, 0, 1600, 900]
+  c.save(); c.clip(wall, 'evenodd'); paint(all, (x, y) => ramp([[0, '#b87350'], [.5, '#7b4850'], [1, '#3d2a48']], Math.hypot(x - 1500, y - 470) / 1300), { long: 90, wide: 26, angle: 1.5, turn: .4, vary: 7 }); for (const x of [70, 150, 1440, 1530]) ink(blob([[x, 0], [x + 2, 450], [x, 900]], true), line, 2.4, .35); c.restore()
+  c.strokeStyle = css('#8a5444'); c.lineWidth = 34; c.stroke(open); c.strokeStyle = css('#b87a58'); c.lineWidth = 12; c.stroke(open); ink(open, line, 2.4, .6)
+  for (const s of [[[800, 20], [800, 740]], [[262, 330], [1338, 330]]]) { c.strokeStyle = css('#74463f'); c.lineWidth = 15; c.beginPath(); c.moveTo(...s[0]); c.lineTo(...s[1]); c.stroke(); c.strokeStyle = css('#e2976c', .7); c.lineWidth = 3; c.beginPath(); c.moveTo(s[0][0] - 5, s[0][1] - 5); c.lineTo(s[1][0] - 5, s[1][1] - 5); c.stroke() }
+  // a string of paper stars and hanging leaves
+  const cord = (t) => [300 + 1000 * t, 92 + Math.sin(t * Math.PI) * 84]; ink(blob([0, .2, .4, .6, .8, 1].map(cord), true), line, 2)
+  for (let i = 1; i < 10; i++) { const [x, y] = cord(i / 10), k = ['#ffcf70', '#f08a6c', '#9fc0d8'][i % 3], s = []; for (let j = 0; j < 10; j++) { const a = j * Math.PI / 5 - 1.57 + R(-.05, .05), r = j % 2 ? 9 : 21; s.push([x + Math.cos(a) * r, y + 28 + Math.sin(a) * r]) } c.strokeStyle = css(line, .7); c.lineWidth = 1.4; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 9); c.stroke(); const q = poly(s); glow(x, y + 28, 54, k, .35); paint(q, k, { long: 14, wide: 5, turn: 2 }); ink(q, line, 1.6, .6) }
+  // the desk
+  const desk = poly([[-10, 736], [1610, 736], [1610, 910], [-10, 910]]); paint(desk, (x, y) => mix(mix('#d98f58', '#6b3f46', Math.hypot(x - 1330, (y - 780) * 2) / 1150), '#f0a080', x > 330 && x < 1270 && y < 780 ? .18 : 0), { long: 150, wide: 9, vary: 10, turn: .03 }); ink(poly([[-10, 736], [1610, 736], [1610, 744], [-10, 744]]), line, 2, .6); for (const y of [796, 858]) ink(blob([[0, y], [800, y + 3], [1600, y]], true), line, 1.6, .3)
+  p.soft(.85)
+  // books and a pot of ivy on the left
+  let y = 790; for (const [x, w, h, k] of [[96, 236, 30, '#3f6a7c'], [110, 210, 26, '#b5503f'], [90, 224, 32, '#d8a552'], [118, 188, 24, '#5b7d58']]) { const s = hand(x, y - h, w, h, 4, 1); shade(desk, oval(220, 792, 150, 12), '#2f2040', .3, 6); paint(s, (px) => mix(k, '#2c2044', .5 - (px - x) / w * .5), { long: 50, wide: 7, vary: 7, turn: .04 }); fill(poly([[x + w - 40, y - h + 5], [x + w - 28, y - h + 5], [x + w - 28, y - 5], [x + w - 40, y - 5]]), '#f3d9a4', .8); ink(s, line, 2); y -= h }
+  const pot = blob([[150, 606, 1], [264, 606, 1], [250, 676], [166, 676]]); for (let i = 0; i < 9; i++) { const a = R(-2.8, -.3), pts = [[207, 612]]; for (let j = 1; j < 5; j++) pts.push([207 + Math.cos(a) * 34 * j + R(-8, 8), 612 - 40 * Math.sin(j * .75) + j * j * 7]); ink(blob(pts, true), '#355a40', 3, 1); for (const q of pts) for (let j = 0; j < 4; j++) { const lx = q[0] + R(-16, 16), ly = q[1] + R(-14, 14), s = R(8, 14); const l = blob([[lx, ly - s, 1], [lx + s * .8, ly - s * .2], [lx, ly + s, 1], [lx - s * .8, ly - s * .2]]); fill(l, mix('#7da852', '#274a44', R())); ink(l, '#1c332c', 1.2, .6) } } paint(pot, (x) => mix('#7a4a58', '#e0a074', (x - 150) / 130), { long: 30, wide: 9, angle: 1.5 }); ink(pot, line, 2.2)
+
+  // the cat on the sill, its back to us, looking out over the roofs
+  const lit = '#b9a3ac', dark = '#5b4a66'; shade(desk, oval(560, 752, 170, 12), '#241638', .7, 6)
+  const tail = blob([[640, 716], [690, 734], [724, 776], [722, 836], [702, 866], [680, 858], [694, 824], [686, 784], [650, 752], [610, 748]]); paint(tail, (x) => mix(dark, lit, (x - 640) / 160), { long: 26, wide: 7, angle: 1.2, vary: 5 }); ink(tail, '#150e22', 2.2)
+  const body = blob([[452, 748], [444, 690], [462, 610], [500, 540], [530, 506], [604, 506], [634, 546], [668, 620], [680, 700], [664, 750], [560, 758]]); paint(body, (x, yy) => mix(dark, lit, (x - 520) / 260 + .1), { long: 34, wide: 10, angle: 1.45, vary: 6 })
+  const head = blob([[492, 474], [496, 436], [492, 384, 1], [530, 410], [570, 404], [606, 410], [642, 384, 1], [640, 440], [644, 476], [614, 516], [568, 526], [518, 514]]); paint(head, (x) => mix(dark, lit, (x - 540) / 220 + .1), { long: 24, wide: 8, angle: 1.2, vary: 5 })
+  inside(body, () => { for (const [y0, w] of [[560, 60], [604, 74], [650, 88], [696, 96]]) for (const s of [-1, 1]) paint(blob([[562 + s * 8, y0 + 12, 1], [562 + s * w, y0 - 10], [562 + s * (w + 60), y0 - 2, 1], [562 + s * w, y0 + 10]]), mix('#3a2c48', '#6d5668', .5 + s * .3), { long: 26, wide: 6, vary: 5, angle: s * .2 }) })
+  inside(head, () => { for (const dx of [-24, 0, 24]) paint(blob([[568 + dx - 6, 396, 1], [568 + dx + 6, 396, 1], [568 + dx * .8, 456, 1]]), '#4a3a58', { long: 22, wide: 5, angle: 1.5 }) })
+  const cat = document.createElement('canvas'); cat.width = c.canvas.width; cat.height = c.canvas.height; const q = cat.getContext('2d'); q.setTransform(c.getTransform()); q.strokeStyle = css('#ffb894', .9); q.lineWidth = 9; q.filter = 'blur(3px)'; q.stroke(body); q.stroke(head); q.filter = 'none'; q.globalCompositeOperation = 'destination-out'; q.lineWidth = 1; q.save(); q.clip(head); q.fillRect(500, 498, 140, 60); q.restore(); q.save(); q.clip(body); q.fillRect(505, 480, 122, 56); q.restore(); q.globalCompositeOperation = 'destination-in'; const both = new Path2D(); both.addPath(body); both.addPath(head); q.fill(both); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cat, 0, 0); c.restore()
+  ink(body, '#2a1c36', 2); fill(blob([[520, 500], [616, 500], [612, 520], [568, 528], [522, 518]]), mix(dark, lit, .3)); ink(head, '#2a1c36', 2.2); ink(blob([[516, 520], [566, 536], [620, 520]], true), '#d9574a', 9, 1); fill(oval(568, 538, 7), '#ffd070')
+  for (const s of [-1, 1]) for (const k of [0, 1]) ink(blob([[568 + s * 70, 474 + k * 9], [568 + s * 100, 470 + k * 14], [568 + s * 122, 474 + k * 18]], true), '#f0d8d0', 1.4, .6)
+
+  // clock, mug and lamp
+  shade(desk, oval(970, 806, 200, 16), '#2f1838', .6, 8); p.clock(960, 802, 280, '6:52', 'SUN 4 OCT PM', { line, wood: '#94583a', top: '#d08c58' }); shade(desk, oval(1190, 812, 56, 10), '#2f1838', .55, 5); p.mug(1190, 812, 58, '#f0dcc0', '#96788c', line); p.steam(1186, 742, 120, '#ffe4d4', .6)
+  const foot = blob([[1390, 806], [1400, 790], [1450, 782], [1500, 790], [1512, 806], [1450, 816]]); shade(desk, oval(1450, 812, 90, 14), '#2f1838', .6, 6); ink(blob([[1450, 790], [1452, 700], [1462, 610], [1440, 560]], true), line, 13, 1); ink(blob([[1450, 790], [1452, 700], [1462, 610], [1440, 560]], true), '#b98a48', 8.5, 1); paint(foot, '#a87a40', { long: 30, wide: 6 }); ink(foot, line, 2.2)
+  const hood = blob([[1330, 596, 1], [1352, 520], [1398, 470], [1450, 466], [1508, 516], [1530, 584, 1], [1430, 606]]); paint(hood, (x, yy) => mix('#4c9080', '#27505c', (x - 1340) / 200), { long: 40, wide: 9, angle: 1.3 }); fill(oval(1430, 592, 98, 14, -.05), '#fff0bc'); ink(oval(1430, 592, 98, 14, -.05), line, 2); ink(hood, line, 2.4)
+  glow(1430, 640, 470, '#ffb45c', .62); glow(1430, 610, 170, '#ffe0a0', .55); glow(800, 560, 620, '#ff9a70', .20); p.finish('#241640', .4)
+}
