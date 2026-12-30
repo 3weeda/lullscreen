@@ -6,12 +6,11 @@
     <meta name="theme-color" content="#0b1522" />
     <meta
       name="description"
-      content="Calm full-screen scenes with a real clock, for a spare monitor. Free, with nothing to install and nothing collected."
+      content="A calm scene with a real clock, for every new tab in Chrome and for your Mac's screen saver. Free, and nothing is collected."
     />
     <title>Lullscreen: calm full-screen scenes with a real clock</title>
     <link
       rel="icon"
-      11-
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23122a44'/%3E%3Cpath d='M16 6c4 6 6 9 6 12a6 6 0 0 1-12 0c0-3 2-6 6-12z' fill='%23ffc894'/%3E%3C/svg%3E"
     />
     <link rel="stylesheet" href="/src/home/home.css" />
@@ -29,102 +28,83 @@
       <div class="sill">
         <h1><!-- sign LULLSCREEN --><span class="unseen">Lullscreen</span></h1>
         <p>
-          Calm scenes with a real clock, for the screen you are not using. Rain falls, cats move
-          their tails, and the time is always right.
+          A calm scene with a real clock, for every new tab in Chrome and for your Mac's screen
+          saver.
         </p>
-        <a class="open" id="open" href="/rooftop/">Open Rooftop</a>
+        <div class="ways">
+          <a class="button" href="#get">Get it free</a>
+          <a id="open" href="/rooftop/">Open this scene</a>
+        </div>
       </div>
     </header>
     <main>
-      <section class="night">
-        <h2><!-- sign NIGHT --><span class="unseen">Night</span></h2>
-        <ul class="scenes">
-          <!-- scenes night -->
-        </ul>
+      <section class="some" aria-label="Scenes">
+        <!-- cards late-cafe foggy-park rainy-street -->
+        <a class="rest" href="/rooftop/#scenes"
+          >See all
+          <!-- count -->
+          scenes</a
+        >
       </section>
-      <section class="morning">
-        <h2><!-- sign MORNING --><span class="unseen">Morning</span></h2>
-        <ul class="scenes">
-          <!-- scenes morning -->
-        </ul>
-      </section>
-      <section class="sunset">
-        <h2><!-- sign SUNSET --><span class="unseen">Sunset</span></h2>
-        <ul class="scenes">
-          <!-- scenes sunset -->
-        </ul>
-      </section>
-      <section class="uses">
-        <div>
-          <h2>On a spare monitor</h2>
-          <p>
-            Open a scene and press <kbd>F</kbd>. The controls leave after a few seconds, and the
-            display stays awake while the scene is on it.
-          </p>
-          <dl>
-            <div>
-              <dt><kbd>P</kbd></dt>
-              <dd>Choose another scene</dd>
-            </div>
-            <div>
-              <dt><kbd>S</kbd></dt>
-              <dd>Sound on or off</dd>
-            </div>
-            <div>
-              <dt><kbd>H</kbd></dt>
-              <dd>12 or 24 hours</dd>
-            </div>
-            <div>
-              <dt><kbd>C</kbd></dt>
-              <dd>Show or hide the clock</dd>
-            </div>
-            <div>
-              <dt><kbd>N</kbd></dt>
-              <dd>Notes</dd>
-            </div>
-            <div>
-              <dt><kbd>V</kbd></dt>
-              <dd>Hide every control, for filming</dd>
-            </div>
-          </dl>
-        </div>
-        <div>
-          <h2>Behind a stream</h2>
-          <p>
-            Add a browser source in OBS and paste this address. It shows the scene alone, with no
-            controls.
-          </p>
-          <form id="stream">
-            <label
-              >Scene
-              <select id="which">
-                <!-- options -->
-              </select></label
+      <section class="get" id="get">
+        <article>
+          <div class="tab" aria-hidden="true">
+            <i></i>
+            <img src="/src/home/pictures/balcony.webp" width="1120" height="630" alt="" />
+          </div>
+          <h2>New tab for Chrome</h2>
+          <p>Each new tab opens on your scene, with the time, your name and your notes.</p>
+          <a class="button" href="/download/lullscreen-chrome.zip" download>Download for Chrome</a>
+          <ol>
+            <li>Unzip the file, and put the folder somewhere it can stay.</li>
+            <li>Open <code>chrome://extensions</code> and turn on Developer mode.</li>
+            <li>Press Load unpacked and choose the folder.</li>
+          </ol>
+        </article>
+        <article>
+          <div class="mac" aria-hidden="true">
+            <img src="/src/home/pictures/rainy-night.webp" width="1120" height="630" alt="" />
+          </div>
+          <h2>Screen saver for Mac</h2>
+          <!-- with mac -->
+          <p>Each scene is a screen saver of its own, for macOS 13 or later.</p>
+          <form>
+            <select id="saver" aria-label="Scene">
+              <option value="all">
+                All
+                <!-- count -->
+              </option>
+              <!-- options -->
+            </select>
+            <a class="button" id="get-saver" href="/download/mac/all.zip" download
+              >Download for Mac</a
             >
-            <label class="tick"
-              ><input id="with-clock" type="checkbox" checked /> With the clock</label
-            >
-            <div class="address">
-              <output id="address">https://lullscreen.com/rooftop/?film</output>
-              <button type="submit">Copy address</button>
-            </div>
-            <p id="copied" role="status"></p>
           </form>
-        </div>
-        <div>
-          <h2>In Chrome and on the Mac</h2>
+          <ol>
+            <li>Unzip the file and double-click the screen saver. The Mac asks to install it.</li>
+            <li>Open System Settings, then Screen Saver.</li>
+            <li>Choose the scene. The new ones are at the end of the list.</li>
+          </ol>
+          <!-- without mac -->
           <p>
-            A Chrome extension that shows a scene in every new tab, and a Mac screen saver for each
-            scene, are built. They are not ready to download yet.
+            Each scene is a screen saver of its own, for macOS 13 or later. For now you build them
+            yourself, which takes one command.
           </p>
-        </div>
+          <a class="button" href="https://github.com/3weeda/lullscreen#mac-screen-saver"
+            >See how on GitHub</a
+          >
+          <ol>
+            <li>Get the code, and run the command from the page in Terminal.</li>
+            <li>Open System Settings, then Screen Saver.</li>
+            <li>Choose the scene. The new ones are at the end of the list.</li>
+          </ol>
+          <!-- end mac -->
+        </article>
       </section>
     </main>
     <footer>
-      <p>
-        An image model painted most of the scenes, and code moves them. The sounds are made in your
-        browser. Your name and notes never leave it.
-      </p>
+      <p>An image model painted most of the scenes, and code moves them.</p>
+      <a href="https://github.com/3weeda/lullscreen">Code on GitHub</a>
       <a href="/privacy/">Privacy and terms</a>
     </footer>
     <script type="module" src="/src/home/main.ts"></script>

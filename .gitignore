@@ -2,6 +2,8 @@
 node_modules
 dist
 dist-extension
+# What the site offers: made by `pnpm build:extension` and saver/release.sh
+web/downloads
 
 # Blender files: rebuilt by blender/rainy_night.py
 *.blend

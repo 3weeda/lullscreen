@@ -40,6 +40,8 @@ export const setUpPicker = (show: () => void) => {
     }),
   )
   mark()
+  // the home page links to all of them
+  if (location.hash === '#scenes') setOpen(true)
   button.onclick = () => setOpen(!!menu.hidden)
   addEventListener('pointerdown', (e) => {
     if (!(e.target as Element).closest('#scenes, #scenes-button')) setOpen(false)

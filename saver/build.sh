@@ -46,7 +46,7 @@ build() {
   echo "built $out"
 }
 
-for name in "Rain Study" "Rainy Night" "Night Train" "Night Shift" "Rooftop" "Rainy Street" "Balcony" "Late Cafe" \
+for name in "Rain Study" "Rainy Night" "Night Shift" "Rooftop" "Rainy Street" "Balcony" "Late Cafe" \
   "Foggy Park" "Tech Corner" "Window Seat" "Snow Cabin" "Sea Terrace" \
   "Morning Kitchen" "Late Desk" "Records" "Country Train" "Breakfast"; do
   if [ -z "${ONLY:-}" ] || [ "$ONLY" = "$name" ]; then build "$name" "${1:-}"; fi

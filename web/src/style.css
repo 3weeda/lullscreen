@@ -92,6 +92,7 @@ body {
 }
 
 .film .bar,
+.film .more,
 .film .scenes,
 .film .own {
   display: none;
@@ -113,28 +114,40 @@ body {
   display: none;
 }
 
+/* one button in the corner, and behind it a menu with every setting */
+.more,
 .bar {
   position: fixed;
-  left: 50%;
-  bottom: calc(28px + env(safe-area-inset-bottom));
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  max-width: calc(100vw - 20px);
-  padding: 6px;
+  right: calc(24px + env(safe-area-inset-right));
   border: 1px solid rgb(255 214 170 / 0.14);
-  border-radius: 999px;
   background: rgb(20 14 12 / 0.72);
   backdrop-filter: blur(14px);
-  transform: translateX(-50%);
-  transition:
-    opacity 0.5s ease,
-    transform 0.5s ease;
 }
 
-.idle .bar:not(:focus-within) {
+.more {
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  color: inherit;
+  cursor: pointer;
+  transition: opacity 0.5s ease;
+}
+
+.more:hover,
+.more[aria-expanded='true'] {
+  color: var(--amber);
+}
+
+.more path {
+  stroke-width: 2.8;
+}
+
+.idle .more:not(:focus-visible) {
   opacity: 0;
-  transform: translate(-50%, 10px);
   pointer-events: none;
 }
 
@@ -142,19 +155,29 @@ body {
   cursor: none;
 }
 
+.bar {
+  bottom: calc(78px + env(safe-area-inset-bottom));
+  display: grid;
+  width: 288px;
+  max-height: calc(100vh - 100px);
+  padding: 8px;
+  overflow-y: auto;
+  border-radius: 22px;
+}
+
 .bar :is(button, a) {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-width: 44px;
-  height: 44px;
-  padding: 0 13px;
+  gap: 12px;
+  min-height: 42px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 14px;
   background: none;
   color: inherit;
   font: inherit;
+  text-align: left;
+  text-decoration: none;
   touch-action: manipulation;
   cursor: pointer;
 }
@@ -163,8 +186,37 @@ body {
   background: rgb(255 214 170 / 0.1);
 }
 
-.bar button[aria-pressed='true'] {
+.what {
+  flex: 1;
+}
+
+.state {
+  color: rgb(246 223 198 / 0.72);
+}
+
+[aria-pressed='true'] .state {
   color: var(--amber);
+}
+
+.bar kbd {
+  width: 1.2em;
+  color: rgb(246 223 198 / 0.62);
+  font: inherit;
+  font-size: 13px;
+  text-align: center;
+}
+
+.bar :is(#name-button, .home)::after {
+  content: '';
+  width: 1.2em;
+  font-size: 13px;
+}
+
+@media (hover: none) {
+  .bar kbd,
+  .bar :is(#name-button, .home)::after {
+    display: none;
+  }
 }
 
 :focus-visible {
@@ -172,14 +224,7 @@ body {
   outline-offset: 2px;
 }
 
-@media (max-width: 480px) {
-  #sound span,
-  #volume {
-    display: none; /* phones have their own volume keys */
-  }
-}
-
-.bar svg {
+:is(.bar, .more) svg {
   flex: none;
   width: 22px;
   height: 22px;
@@ -424,18 +469,18 @@ body {
   }
 }
 
-/* the menu of scenes, over the bar */
+/* the scenes to choose from */
 .scenes {
   position: fixed;
   left: 50%;
-  bottom: calc(96px + env(safe-area-inset-bottom));
+  bottom: calc(24px + env(safe-area-inset-bottom));
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
   width: max-content;
   max-width: min(956px, calc(100vw - 20px));
-  max-height: calc(100vh - 140px);
+  max-height: calc(100vh - 48px);
   padding: 10px;
   overflow-y: auto;
   border: 1px solid rgb(255 214 170 / 0.14);
@@ -491,10 +536,9 @@ body {
 }
 
 #volume {
-  flex: 0 1 96px;
-  min-width: 48px;
-  height: 44px;
-  margin: 0 8px 0 0;
+  width: calc(100% - 58px);
+  height: 34px;
+  margin: 0 12px 4px 46px;
   accent-color: var(--amber);
   cursor: pointer;
 }
@@ -505,7 +549,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   #scene,
-  .bar {
+  .more {
     transition-duration: 0.01s;
   }
 

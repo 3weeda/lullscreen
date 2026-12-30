@@ -1,7 +1,7 @@
 import { SCENES } from '../scenes'
 
 // What the viewer chose. The address can set it too, for a browser source in OBS:
-// /night-train/ or ?scene=night-train picks the scene, ?film hides every control, ?clock=off takes the clock away.
+// /rooftop/ or ?scene=rooftop picks the scene, ?film hides every control, ?clock=off takes the clock away.
 
 const [CLOCK, SCENE] = ['lull-clock', 'lull-scene']
 const asked = new URLSearchParams(location.search)

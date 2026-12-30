@@ -3,6 +3,7 @@ import { options } from './options'
 // The viewer's name and notes. They live in this browser's storage and go nowhere else.
 
 const NAME = 'lull-name'
+const SHOWN = 'lull-name-shown'
 const NOTES = 'lull-notes'
 const OPEN = 'lull-notes-open'
 
@@ -17,13 +18,17 @@ const setUpName = () => {
   const field = $<HTMLInputElement>('name')
   const later = $<HTMLButtonElement>('later')
   const again = $<HTMLButtonElement>('add-name')
+  const button = $<HTMLButtonElement>('name-button')
   // null: never asked; '': chose to stay without
   const saved = () => localStorage.getItem(NAME)
 
   const show = (asking = saved() === null) => {
     const name = saved()
     form.hidden = !asking
-    hello.hidden = asking || !name
+    // hidden, the name is still kept
+    const shown = !!name && localStorage.getItem(SHOWN) !== 'off'
+    hello.hidden = asking || !shown
+    button.setAttribute('aria-pressed', String(shown))
     again.hidden = asking || !!name
     hello.querySelector('bdi')!.textContent = name
   }
@@ -34,6 +39,7 @@ const setUpName = () => {
   }
   const keep = (name: string) => {
     localStorage.setItem(NAME, name)
+    localStorage.removeItem(SHOWN)
     show()
   }
   form.onsubmit = (e) => {
@@ -47,9 +53,14 @@ const setUpName = () => {
   }
   hello.onclick = ask
   again.onclick = ask
+  button.onclick = () => {
+    if (!saved()) return ask()
+    localStorage.setItem(SHOWN, localStorage.getItem(SHOWN) === 'off' ? 'on' : 'off')
+    show(false)
+  }
   show()
   addEventListener('storage', (e) => {
-    if (e.key === NAME && document.activeElement !== field) show()
+    if ((e.key === NAME || e.key === SHOWN) && document.activeElement !== field) show()
   })
 }
 

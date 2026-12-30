@@ -8,10 +8,11 @@
     "dev": "vite --port 5194 --strictPort",
     "build": "tsc && vite build",
     "build:extension": "tsc && vite build --mode extension",
+    "deploy:site": "pnpm build:extension && pnpm build && npx wrangler deploy",
     "preview": "vite preview --port 5195",
     "typecheck": "tsc",
-    "format": "prettier --write src *.html privacy site/*.html vite.config.ts extension/manifest.json",
-    "format:check": "prettier --check src *.html privacy site/*.html vite.config.ts extension/manifest.json"
+    "format": "prettier --write src *.html privacy site/*.html vite.config.ts wrangler.jsonc extension/manifest.json",
+    "format:check": "prettier --check src *.html privacy site/*.html vite.config.ts wrangler.jsonc extension/manifest.json"
   },
   "prettier": {
     "semi": false,

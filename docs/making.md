@@ -1,15 +1,15 @@
 # How Lullscreen is made
 
-Blender renders the things in a scene as separate pictures. The site lays each one over a grid with its real depth, so the light is the one from the render and the camera can still move a little. What changes is drawn live: the time, reflections, rain, steam, and the country outside the train. Rainy night and Night train are made this way.
+Blender renders the things in a scene as separate pictures. The site lays each one over a grid with its real depth, so the light is the one from the render and the camera can still move a little. What changes is drawn live: the time, reflections, rain and steam. Rainy night is made this way.
 
 The others are flat drawings, painted by an image model on this computer (FLUX.2 klein 4B). `stills/anime` cuts each one into parts and masks. Hands and hair move as whole pieces and bodies breathe, while rain, snow, steam and leaves move around them. One shader does all of that.
 
-- `blender/common.py` and `layers.py`: what both Blender scenes share. `<scene>.py` is a scene and its still, `<scene>_layers.py` writes its pictures and depths for the site
+- `blender/common.py` and `layers.py`: what a Blender scene needs. `rainy_night.py` is the scene and its still, `rainy_night_layers.py` writes its pictures and depths for the site
 - `stills/anime`: `pictures` has the drawings, `recipes.js` says what to repair, cut and mask in each, `things.js` draws the clocks and the neon cup into them, `node look.mjs <folder> <scene>` shows a repaired picture before it is cut, `bake.mjs` writes the pictures and `scene.json` for the site, and `first.mjs` the picture that shows first and those for the menu, the home page and shared links
 - `web/src/shared/drawing.glsl`: what the drawings move with, such as breath, blinks, steam, snow and leaves. `web/src/scenes/<scene>/drawing.glsl` uses it for one drawing. `saver/Sources/Drawing` shows both on the Mac
 - `stills/paint`: drafts painted in the browser
 - `web/index.html` and `web/src/home`: the home page. `web/scene.html` is the page of every scene, and `web/vite.config.ts` writes one with its own address, title and picture for each line of `web/src/scenes/about.json`
-- `web/site`: files that go to the root of the site as they are, such as `robots.txt` and the headers for Cloudflare Pages
+- `web/site`: files that go to the root of the site as they are, such as `robots.txt` and the headers for Cloudflare
 - `web/src/app`: buttons, keys, the menu of scenes, the name and notes, filming
 - `web/src/shared`: the stage, the first picture, the time and date, letters, steam, and the parts that sounds are made of
 - `web/src/scenes/<scene>`: one scene. `index.ts` is light and loads with the page, `build.ts` brings the rest. `web/public/scenes/<scene>` has its pictures

@@ -12,7 +12,7 @@ export const setUpControls = (sound: Sound) => {
   const hours = $<HTMLButtonElement>('hours')
   const full = $<HTMLButtonElement>('full')
 
-  const showHours = () => (hours.textContent = `${hourStyle()}h`)
+  const showHours = () => (hours.querySelector('.state')!.textContent = String(hourStyle()))
   const flipHours = () => {
     switchHours()
     showHours()
@@ -54,11 +54,26 @@ export const setUpControls = (sound: Sound) => {
   addEventListener('dblclick', (e) => {
     if (
       !options.film &&
-      !(e.target as Element).closest('.bar, .own, .scenes') &&
+      !(e.target as Element).closest('.bar, .more, .own, .scenes') &&
       document.fullscreenEnabled
     )
       flipFull()
   })
+
+  // every setting is in one menu behind the three dots
+  const more = $<HTMLButtonElement>('more')
+  const menu = $('bar')
+  const setMenu = (open: boolean) => {
+    menu.hidden = !open
+    more.setAttribute('aria-expanded', String(open))
+  }
+  more.onclick = () => setMenu(!!menu.hidden)
+  addEventListener('pointerdown', (e) => {
+    if (!(e.target as Element).closest('#bar, #more')) setMenu(false)
+  })
+  // what these open or start takes the place of the menu
+  for (const id of ['scenes-button', 'film', 'full', 'name-button', 'notes-button'])
+    $(id).addEventListener('click', () => setMenu(false))
 
   // Filming: everything but the scene goes away. Esc, V or a double tap brings it back.
   const film = $<HTMLButtonElement>('film')
@@ -108,22 +123,33 @@ export const setUpControls = (sound: Sound) => {
     else if (key === 'h') flipHours()
     else if (key === 'c') toggleClock()
     else if (key === 'v') options.film ? stopFilm() : startFilm()
-    else if (key === 'escape') stopFilm()
+    else if (key === 'escape') {
+      if (!menu.hidden) {
+        setMenu(false)
+        more.focus()
+      }
+      stopFilm()
+    }
   })
 
-  // the bar and the pointer leave when nobody moves
+  // the dots and the pointer leave when nobody moves, and later so does an open menu
   let timer = 0
   const wake = () => {
     document.body.classList.remove('idle')
     clearTimeout(timer)
-    timer = window.setTimeout(() => {
-      // a click leaves focus on the button, which would keep the bar on screen
-      if (!document.activeElement?.matches(':focus-visible'))
-        (document.activeElement as HTMLElement | null)?.blur()
-      document.body.classList.add('idle')
-    }, 3500)
+    const reading = !menu.hidden || !$('scenes').hidden
+    timer = window.setTimeout(
+      () => {
+        setMenu(false)
+        // a click leaves focus on the button, which would keep the bar on screen
+        if (!document.activeElement?.matches(':focus-visible'))
+          (document.activeElement as HTMLElement | null)?.blur()
+        document.body.classList.add('idle')
+      },
+      reading ? 15000 : 2500,
+    )
   }
-  for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, wake)
+  for (const e of ['pointermove', 'pointerdown', 'click', 'keydown']) addEventListener(e, wake)
   wake()
 }
 

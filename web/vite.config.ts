@@ -1,4 +1,13 @@
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import {
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
 import about from './src/scenes/about.json'
 import { strokes, toPath } from './src/shared/letters'
@@ -15,14 +24,13 @@ const sign = (word: string) => {
   return `<svg class="sign" viewBox="${box}" aria-hidden="true"><path d="${path}" stroke-width="${thick}" /></svg>`
 }
 
-const card = ({ id, name, about }: (typeof import('./src/scenes/about.json'))[number]) => `
-  <li>
-    <a href="/${id}/">
-      <img src="/src/home/pictures/${id}.webp" width="1120" height="630" alt="" loading="lazy" />
-      <strong>${name}</strong>
-      <span>${about}</span>
-    </a>
-  </li>`
+type About = (typeof import('./src/scenes/about.json'))[number]
+
+const card = ({ id, name }: About) => `
+  <a href="/${id}/">
+    <img src="/src/home/pictures/${id}.webp" width="1120" height="630" alt="" loading="lazy" />
+    ${name}
+  </a>`
 
 /** What a page says about itself when somebody shares its address. */
 const shared = (path: string, title: string, text: string, picture: string) => `
@@ -43,13 +51,19 @@ const site = (): Plugin => ({
     handler: (html, { path }) => {
       const page = html
         .replace(/<!-- sign (\w+) -->/g, (_, word) => sign(word))
-        .replace(/<!-- scenes (\w+) -->/g, (_, when) =>
-          about
-            .filter((s) => s.when === when)
-            .map(card)
+        .replace(/<!-- cards ([\w -]+) -->/, (_, ids: string) =>
+          ids
+            .split(' ')
+            .map((id) => card(about.find((s) => s.id === id)!))
             .join(''),
         )
-        .replace('<!-- options -->', () =>
+        .replaceAll('<!-- count -->', String(about.length))
+        // saver/release.sh puts the savers there once Apple has checked them
+        .replace(
+          /<!-- with mac -->([\s\S]*)<!-- without mac -->([\s\S]*)<!-- end mac -->/,
+          existsSync('downloads/mac/all.zip') ? '$1' : '$2',
+        )
+        .replaceAll('<!-- options -->', () =>
           about.map(({ id, name }) => `<option value="${id}">${name}</option>`).join(''),
         )
       return path === '/index.html'
@@ -83,6 +97,7 @@ const site = (): Plugin => ({
       copyFileSync(`src/home/share/${id}.jpg`, `dist/share/${id}.jpg`)
     }
     rmSync('dist/scene.html')
+    cpSync('downloads', 'dist/download', { recursive: true })
     for (const f of ['robots.txt', '_headers', '404.html']) copyFileSync(`site/${f}`, `dist/${f}`)
     writeFileSync(
       'dist/sitemap.xml',
@@ -96,10 +111,18 @@ const extension = (): Plugin => ({
   transformIndexHtml: (html) =>
     html
       .replace(/<title>.*<\/title>/, '<title>New Tab</title>')
-      .replace(/<a class="home"[\s\S]*?<\/a>/, ''),
+      .replace(/<a class="home"[\s\S]*?<\/a\s*>/, ''),
   closeBundle() {
     for (const f of ['manifest.json', ...[16, 32, 48, 128].map((n) => `icon-${n}.png`)])
       copyFileSync(`extension/${f}`, `dist-extension/${f}`)
+    // for the site, as a folder with a name that people recognise
+    const folder = 'downloads/Lullscreen for Chrome'
+    rmSync('downloads/lullscreen-chrome.zip', { force: true })
+    cpSync('dist-extension', folder, { recursive: true })
+    execFileSync('zip', ['-qrX', 'lullscreen-chrome.zip', 'Lullscreen for Chrome'], {
+      cwd: 'downloads',
+    })
+    rmSync(folder, { recursive: true })
   },
 })
 

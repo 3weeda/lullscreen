@@ -8,7 +8,6 @@ import { techCorner } from './tech-corner'
 import { breakfast } from './breakfast'
 import { lateDesk } from './late-desk'
 import { morningKitchen } from './morning-kitchen'
-import { nightTrain } from './night-train'
 import { nightShift } from './night-shift'
 import { rainStudy } from './rain-study'
 import { rainyNight } from './rainy-night'
@@ -22,7 +21,6 @@ import { windowSeat } from './window-seat'
 export const SCENES: Scene[] = [
   rainStudy,
   rainyNight,
-  nightTrain,
   nightShift,
   rooftop,
   rainyStreet,

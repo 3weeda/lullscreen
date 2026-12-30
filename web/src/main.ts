@@ -15,8 +15,7 @@ const body = document.body
 const name = () => {
   const { scene } = options
   if (import.meta.env.MODE !== 'extension') document.title = `${scene.name} | Lullscreen`
-  document.querySelector('#sound span')!.textContent = scene.sound.name
-  document.getElementById('sound')!.ariaLabel = `${scene.sound.name} sound`
+  document.querySelector('#sound .what')!.textContent = scene.sound.name
   document.getElementById('volume')!.ariaLabel = `${scene.sound.name} volume`
 }
 
@@ -45,9 +44,9 @@ const swap = async () => {
 }
 
 name()
+setUpPicker(change)
 setUpControls(sound)
 setUpOwn()
-setUpPicker(change)
 stayAwake()
 sayTime()
 if (import.meta.env.DEV) Object.assign(window, { __sound: sound })
